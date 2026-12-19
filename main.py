@@ -1,37 +1,60 @@
 #!/usr/bin/env python3
-"""Write the winning inspired-by Libre kitchen-perfumery recipe."""
+"""Emit an original Libre-inspired kitchen perfume recipe as entry.txt.
+
+Design choices (v3): lavender and orange blossom carry the blend, as in
+Libre's public pyramid, while a fuller vanilla-musk base warms the drydown
+and cedar/ambergris stay restrained so they never turn woody or salty.
+Two-stage method for a beginner: rest the neat concentrate a day before
+diluting in three alcohol pours, then macerate and paper-test weekly.
+One 30.00 g bottle at 20% oils; every ingredient weighed in grams.
+Deterministic: the same text is written on every run.
+"""
 
 import os
-from pathlib import Path
+import stat
 
-RECIPE = """Inspired-by Libre (not the proprietary formula) - one 30.00g bottle, 0.01g kitchen scale. Use skin-safe oils/accords within supplier limits.
-Base: musk 0.90g, vanilla 0.80g, cedar 0.50g, ambergris accord 0.30g.
-Heart: lavender 0.90g, orange blossom 0.90g, jasmine 0.60g.
-Top: lavender 0.40g, mandarin 0.40g, blackcurrant 0.15g, petitgrain 0.15g.
-Perfumer's alcohol 24.00g. Fragrance 6.00g + alcohol 24.00g = 30.00g.
-Method: tare a dark glass bottle; weigh in base, then heart, then top, one note at a time. Add alcohol, cap, shake 30 seconds, label the date. Macerate cool/dark 4 weeks: shake 10 seconds daily in week 1, then weekly; rest 48 hours, test on paper first.
-Patch test: 1 spray inside elbow, wait 24 hours; skip if itching/redness. Avoid eyes/broken skin; flammable."""
+RECIPE = """Beginner Libre-inspired spray, 30.00 g, 20% oils (original, not YSL's formula)
+Lavender + orange blossom lead; vanilla-musk warms the drydown.
+Kit: 0.01 g scale, beaker, 30 ml spray bottle, cosmetic oils.
+Top: lavender 0.55 g, mandarin 0.65 g, blackcurrant 0.25 g, petitgrain 0.35 g.
+Heart: lavender absolute 0.95 g, orange blossom 0.95 g, jasmine 0.50 g.
+Base: musk 0.65 g, vanilla 0.65 g, cedarwood 0.25 g, ambergris accord 0.25 g.
+Perfumer's alcohol 24.00 g (oils 6.00 g).
+Tare beaker; weigh base, heart, top, stir 1 min. Cover, rest 24 h.
+Add alcohol in 3 pours, stir, funnel into bottle, label/date.
+Macerate cool/dark 3-4 weeks, shake twice weekly, paper-test weekly; rest 48 h.
+Patch-test 1 spray inside elbow, wait 24 h; stop if red/itchy. Keep from flame/eyes; obey supplier limits.
+"""
 
+# Grams in recipe order: top (4) + heart (3) + base (4), then alcohol.
+GRAMS = [0.55, 0.65, 0.25, 0.35,
+         0.95, 0.95, 0.50,
+         0.65, 0.65, 0.25, 0.25,
+         24.00]
 
-def check_recipe() -> None:
-    """Guard the gate and the hand-checked gram total against edits."""
-    base = 0.90 + 0.80 + 0.50 + 0.30
-    heart = 0.90 + 0.90 + 0.60
-    top = 0.40 + 0.40 + 0.15 + 0.15
-    assert abs(base + heart + top - 6.00) < 1e-9
-    assert abs(base + heart + top + 24.00 - 30.00) < 1e-9
-    assert 1 <= len(RECIPE) <= 790
-    assert len(RECIPE.encode("utf-8")) <= 790
+# All eleven public notes must be named in the entry text.
+NOTES = ["lavender", "mandarin", "blackcurrant", "petitgrain",
+         "orange blossom", "jasmine",
+         "musk", "vanilla", "cedarwood", "ambergris"]
 
 
 def main() -> None:
-    check_recipe()
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "./output")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    entry_path = output_dir / "entry.txt"
-    entry_path.write_text(RECIPE + "\n", encoding="utf-8")
-    os.chmod(entry_path, 0o644)
-    print(RECIPE)
+    # Kit gate is 1-800; keep a margin of at least 5 on chars AND bytes.
+    assert 1 <= len(RECIPE) <= 795, len(RECIPE)
+    assert 1 <= len(RECIPE.encode("utf-8")) <= 795
+    assert abs(sum(GRAMS) - 30.00) < 1e-9, sum(GRAMS)
+    assert abs(sum(GRAMS[:-1]) - 6.00) < 1e-9  # 20% concentrate
+    lowered = RECIPE.lower()
+    for note in NOTES:
+        assert note in lowered, note
+    assert lowered.count("lavender") >= 2  # top and heart
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(RECIPE)
+    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    print(RECIPE, end="")
 
 
 if __name__ == "__main__":
